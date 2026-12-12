@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Physical, Multiple & Gifted Reviewer</title>
+<meta name="claude:search" content="An interactive study reviewer for a special education course covering physical and health impairments, severe and multiple disabilities, and gifted and talented learners, including Howard Gardner's theory of multiple intelligences. Students read study notes, flip flashcards, play a matching game, answer identification items, and take a practice test with explanations and a score breakdown.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Lexend:wght@500;700&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+img{max-width:100%}
+/* Layout: a phone-first study column; a sticky mode bar (Notes, Cards, Match, Identify, Test) and a topic filter shared by every mode. Each topic keeps its own hue. */
+:root{
+  --bg:#F1F4F7; --surface:#FFFFFF; --sunk:#E4E9EF; --ink:#18212E; --muted:#58636F; --line:#CAD2DC;
+  --good:#22803A; --good-bg:#DDF1E1; --bad:#B42318; --bad-bg:#FBE2DF; --focus:#2F6FB0;
+  --phi:#6A4FB3; --phi-bg:#ECE7FA; --smd:#0E7584; --smd-bg:#DDF0F2; --gt:#A85A12; --gt-bg:#F8EAD9; --all:#18212E; --all-bg:#E4E9EF;
+  --font-display:"Lexend","Atkinson Hyperlegible",system-ui,sans-serif;
+  --font-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161E; --surface:#18202B; --sunk:#222C39; --ink:#E7EBF0; --muted:#A3AEBB; --line:#334152;
+    --good:#7ED48E; --good-bg:#183222; --bad:#F4978E; --bad-bg:#3C1E1B; --focus:#8FB6E8;
+    --phi:#B8A4F2; --phi-bg:#2C2445; --smd:#5CC4D1; --smd-bg:#14343A; --gt:#E9A464; --gt-bg:#3A2A18; --all:#E7EBF0; --all-bg:#222C39;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10161E; --surface:#18202B; --sunk:#222C39; --ink:#E7EBF0; --muted:#A3AEBB; --line:#334152;
+  --good:#7ED48E; --good-bg:#183222; --bad:#F4978E; --bad-bg:#3C1E1B; --focus:#8FB6E8;
+  --phi:#B8A4F2; --phi-bg:#2C2445; --smd:#5CC4D1; --smd-bg:#14343A; --gt:#E9A464; --gt-bg:#3A2A18; --all:#E7EBF0; --all-bg:#222C39;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 1.0625rem/1.55 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+h1,h2,h3,h4{font-family:var(--font-display);margin:0;line-height:1.2;text-wrap:balance}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px}
+.col{max-width:820px;margin:0 auto}
+
+header.hero{padding-block:28px 14px;display:grid;gap:10px}
+header.hero h1{font-size:clamp(1.9rem,6vw,3rem);font-weight:700;letter-spacing:-.015em}
+header.hero p{color:var(--muted);max-width:60ch}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;display:grid;gap:8px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--sunk);border-radius:12px;padding:4px}
+.modes button{border:0;background:transparent;border-radius:9px;padding:8px 4px;font-weight:700;font-size:.9rem;line-height:1.15}
+.modes button[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.fbtn{border:2px solid var(--c);background:transparent;color:var(--ink);border-radius:999px;padding:4px 12px;font-weight:700;font-size:.88rem}
+.fbtn[aria-pressed="true"]{background:var(--c);color:var(--surface)}
+
+.view{display:none;padding-bottom:48px}
+.view.on{display:grid;gap:16px}
+.vh{display:grid;gap:4px}
+.vh h2{font-size:1.45rem}
+.vh p{color:var(--muted);font-size:.97rem}
+.card{background:var(--surface);border-radius:14px;border:1px solid var(--line);padding:18px;display:grid;gap:12px;min-width:0}
+.btn{border:0;background:var(--ink);color:var(--surface);border-radius:10px;padding:10px 16px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--cbg);color:var(--c);justify-self:start}
+.muted{color:var(--muted)}
+.prog{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ink);transition:width .3s}
+.fb{padding:10px 12px;border-radius:8px;font-size:.97rem}
+.fb.good{background:var(--good-bg)}
+.fb.bad{background:var(--bad-bg)}
+
+/* notes */
+.topic{border-top:8px solid var(--c)}
+.topic h3{font-size:1.4rem;color:var(--c)}
+.key{background:var(--cbg);border-radius:10px;padding:10px 14px;font-size:.97rem}
+details{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:12px 0;font-family:var(--font-display);font-weight:700;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--c);font-size:1.3rem;line-height:1}
+details[open] summary::after{content:"−"}
+.db{padding-bottom:12px}
+.db ul,.db ol{margin:0;padding-left:1.25em}
+.db li{margin:3px 0}
+.checkbox{display:flex;gap:8px;align-items:center;font-weight:700;font-size:.95rem}
+.checkbox input{width:20px;height:20px;accent-color:var(--c);flex:none}
+
+/* flashcards */
+.flip{perspective:1200px;min-height:240px;border:0;padding:0;background:none;text-align:center;width:100%}
+.flip .in{position:relative;width:100%;min-height:240px;transition:transform .5s;transform-style:preserve-3d}
+.flip.turned .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;padding:22px;display:grid;place-items:center;align-content:center;gap:10px;border:2px solid var(--c)}
+.face.front{background:var(--surface)}
+.face.back{background:var(--cbg);transform:rotateY(180deg)}
+.face .term{font-family:var(--font-display);font-weight:700;font-size:clamp(1.4rem,5vw,2rem)}
+.face .def{font-size:clamp(1rem,3.4vw,1.2rem);max-width:46ch}
+.face .hint{font-size:.85rem;color:var(--muted)}
+.counts{display:flex;gap:14px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.counts b{font-family:var(--font-display)}
+
+/* match */
+.mgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px}
+.mcol{display:grid;gap:8px;align-content:start}
+.tile{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;text-align:left;font-size:.95rem;line-height:1.3;transition:background .2s,border-color .2s}
+.tile.term{font-weight:700}
+.tile.sel{border-color:var(--ink);background:var(--sunk)}
+.tile.ok{border-color:var(--good);background:var(--good-bg);cursor:default}
+.tile.miss{border-color:var(--bad);background:var(--bad-bg)}
+
+/* identify */
+.idq{font-family:var(--font-display);font-weight:500;font-size:1.15rem}
+.idin{display:flex;gap:8px;flex-wrap:wrap}
+.idin input{flex:1;min-width:0;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px}
+.idin input:focus{border-color:var(--ink);outline:none}
+
+/* test */
+.opt{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 14px;text-align:left;line-height:1.35}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--good);background:var(--good-bg)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.scen{background:var(--cbg);border-radius:10px;padding:12px 14px}
+.tq{font-family:var(--font-display);font-weight:500;font-size:1.12rem}
+.big{font-family:var(--font-display);font-weight:700;font-size:3rem;line-height:1;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:10px}
+.bars .r{display:grid;grid-template-columns:6em 1fr 3.5em;gap:10px;align-items:center;font-size:.95rem}
+.bars .t{height:12px;background:var(--sunk);border-radius:6px;overflow:hidden}
+.bars .t i{display:block;height:100%;background:var(--c)}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+@media (max-width:520px){.modes button{font-size:.8rem}.mgrid{grid-template-columns:1fr}}
+*{min-width:0}
+.scroll{overflow-x:auto;max-width:100%}
+.mi{border-collapse:collapse;width:100%;min-width:520px;font-size:.92rem;margin-top:10px}
+.mi th,.mi td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+.mi th{font-family:var(--font-display);font-weight:500;color:var(--muted)}
+.mi td:first-child{font-weight:700;color:var(--c)}
+@media (max-width:600px){.mi{min-width:0}.mi thead{display:none}.mi tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line)}.mi td{border:0;padding:0}.mi td:first-child{grid-column:1/-1}.mi td:last-child{color:var(--muted)}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head><body>
+
+<main class="col">
+  <header class="hero">
+    <h1>Physical, Multiple &amp; Gifted Reviewer</h1>
+    <p>Final exam reviewer for physical and health impairments, severe and multiple disabilities, and gifted and talented learners, including Gardner's multiple intelligences. Study the notes, then test yourself five ways. Your progress is saved on this device.</p>
+  </header>
+
+  <div class="bar">
+    <div class="modes" role="tablist" aria-label="Study mode" id="modes"></div>
+    <div class="filters" id="filters" aria-label="Topic filter"></div>
+  </div>
+
+  <section class="view" id="v-notes" aria-labelledby="t-notes"></section>
+  <section class="view" id="v-cards"></section>
+  <section class="view" id="v-match"></section>
+  <section class="view" id="v-id"></section>
+  <section class="view" id="v-test"></section>
+</main>
+
+<script>
+(function(){
+var store={get:function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function cv(k){return "--c:var(--"+k+");--cbg:var(--"+k+"-bg)";}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+/* ===================== CONTENT ===================== */
+var TN={phi:"Physical",smd:"Multiple",gt:"Gifted"};
+var TF={phi:"Physical and Health Impairments",smd:"Severe and Multiple Disabilities",gt:"Gifted and Talented Learners"};
+var NOTES={"phi": {"dsm": "Broad educational/medical category", "def": "Physical impairments may affect mobility, posture, coordination, or motor performance. Health impairments may affect energy, stamina, alertness, attendance, or the need for ongoing health management. A physical or health condition does not by itself imply an intellectual disability. Teachers identify the learner's documented condition and its effect on access, attendance, movement, communication, stamina, and participation, rather than infer a diagnosis.", "key": "Physical and health impairments are a broad educational/medical category. A physical or health condition does not by itself imply an intellectual disability.", "types": "<ul><li><b>Cerebral palsy:</b> affects movement, posture, muscle tone, and coordination.</li><li><b>Spina bifida:</b> a congenital condition involving development of the spinal column; effects vary.</li><li><b>Muscular dystrophy:</b> a group of genetic conditions associated with muscle weakness.</li><li><b>Spinal cord injury, limb difference, amputation,</b> or other orthopedic conditions.</li><li><b>Health conditions:</b> epilepsy, asthma, diabetes, congenital heart conditions, chronic illnesses, or others requiring school planning.</li></ul>", "causes": "<p>Causes depend on the specific condition: genetic or congenital factors, prenatal or perinatal complications, premature birth, injury, infection, neurological disease, progressive conditions, or metabolic and other medical factors. Use medical documentation and family/specialist guidance rather than guessing at causes.</p>", "chars": ["May have difficulty walking, standing, changing position, or using stairs and narrow pathways", "May have reduced strength, coordination, fine-motor control, or handwriting speed", "May experience fatigue, pain, fluctuating stamina, or health-related absences", "May require mobility aids, adapted equipment, additional time, or planned access to medication or health support", "May need accessible emergency procedures or an individualized health plan"], "iv": ["Ensure accessible routes, seating, furniture, toilets, and classroom layouts.", "Offer adapted writing tools, alternative keyboards, speech-to-text, or other assistive technology.", "Provide flexible timing, breaks, and workload adjustments when supported by the learner's needs.", "Allow alternative response methods, such as oral answers, typing, pointing, or accessible digital submissions.", "Follow school health protocols and documented emergency plans; do not independently change medical care.", "Provide catch-up materials and flexible participation after health-related absences.", "Adapt physical education and group activities to enable safe, meaningful participation.", "Ask before assisting and respect the learner's autonomy and preferred way of receiving support."], "ex": "A learner with limited hand mobility uses speech-to-text for an essay and receives appropriate time to complete the assessment.", "typesH": "Types and examples"}, "smd": {"dsm": "Educational description", "def": "Combinations of significant disabilities that may affect communication, intellectual/adaptive functioning, mobility, sensory access, self-care, health, or participation. Support needs depend on how the conditions interact and on the learner's individual profile. Do not assume that the educational label establishes a specific psychiatric or developmental diagnosis.", "key": "Severe and multiple disabilities is an educational description, not one DSM-5 diagnosis. Limited speech or movement does not show a lack of understanding.", "types": "<ul><li>Intellectual disability with physical or motor impairment</li><li>Intellectual disability with visual or hearing impairment</li><li>Cerebral palsy with motor and communication support needs</li><li><b>Deafblindness:</b> combined hearing and visual impairment, with varied communication and mobility needs</li><li>Multiple disabilities with complex health needs or substantial adaptive support needs</li></ul>", "causes": "<p>Genetic or chromosomal conditions, prenatal infection or developmental differences, complications associated with premature birth, brain injury, neurological conditions, severe infections, or acquired injury. The cause may be unknown. Assessment focuses on documented conditions and on the learner's functional strengths and needs.</p>", "chars": ["May need substantial support with communication, mobility, self-care, or transitions", "May use eye gaze, gestures, objects, tactile symbols, communication boards, or speech-generating devices", "May require adapted positioning, accessible materials, personal assistance, or health-related supports", "May need repeated, systematic teaching and opportunities to generalize skills across people and settings", "Limited speech or movement does not establish that a learner lacks understanding, preferences, or learning potential"], "iv": ["Develop individualized goals based on assessment, meaningful participation, communication, independence, and the learner's priorities.", "Use AAC selected for the learner's sensory, motor, language, and communication profile.", "Break routines into steps through task analysis; use consistent prompting and fade support when possible.", "Provide accessible multisensory materials, adapted positioning, and suitable assistive technology.", "Teach functional and academic skills, including choice-making, communication, self-care, safety, and participation.", "Coordinate with family and relevant professionals, including occupational or physical therapists and communication specialists.", "Plan safe health-related procedures in accordance with school policy and qualified guidance.", "Support inclusion with peers and adapt activities so the learner can participate meaningfully."], "ex": "A learner with motor, intellectual, and communication support needs uses an eye-gaze communication system to make choices and participate in a science activity.", "typesH": "Common combinations"}, "gt": {"dsm": "Not a DSM diagnosis", "def": "Learners who demonstrate, or have the potential to demonstrate, advanced ability in one or more domains relative to peers of similar age, experience, or environment. Areas may include intellectual ability, academic subjects, creativity, arts, leadership, or athletic/psychomotor performance. Identification should consider cultural and linguistic context and equitable access to opportunities.", "key": "Giftedness is an educational concept identified through aptitude, achievement, creativity, or performance, using multiple measures that consider culture and language.", "types": "<ul><li><b>Intellectual:</b> advanced reasoning, abstraction, or problem-solving</li><li><b>Academic:</b> advanced aptitude or achievement in one or more subjects</li><li><b>Creative:</b> originality, imagination, and innovative thinking</li><li><b>Artistic:</b> exceptional ability in music, visual arts, dance, drama, or related fields</li><li><b>Leadership:</b> advanced organizing, collaboration, or constructive influence</li><li><b>Athletic/psychomotor:</b> exceptional movement, coordination, or sport-specific performance</li><li><b>Twice-exceptionality (2e):</b> giftedness alongside a disability such as autism, ADHD, or Specific Learning Disorder; address both strengths and support needs</li></ul>", "causes": "<p>Advanced abilities emerge through complex interactions among genetic influences, development, learning opportunities, practice, motivation, and social and cultural context. Giftedness should not be attributed only to heredity or only to environment. Lack of access to enrichment or biased identification can cause potential to be overlooked.</p>", "chars": ["May learn quickly, make complex connections, or show advanced reasoning in particular domains", "May show unusually deep knowledge or sustained interest in selected topics", "May produce original ideas or prefer open-ended, challenging problems", "May become frustrated with repetitive work or insufficient challenge", "Some may experience perfectionism, fear of failure, or uneven development; these are not universal", "May have disability-related difficulties in other areas, such as organization, handwriting, reading, or social communication"], "iv": ["Differentiate pace, depth, complexity, and independence according to demonstrated readiness.", "Use curriculum compacting when the learner has already mastered required content.", "Provide enrichment through research, creative production, real-world problems, and interdisciplinary projects.", "Consider subject or grade acceleration when supported by comprehensive assessment and learner readiness.", "Use open-ended questions, inquiry, debate, design challenges, and advanced problem-solving tasks.", "Support social-emotional learning, healthy responses to mistakes, collaboration, and realistic goal setting.", "Avoid simply assigning more repetitive work as a reward for finishing early.", "For twice-exceptional learners, provide disability-related accommodations while continuing to nurture advanced strengths."], "ex": "A learner who has mastered the current mathematics unit completes a real-world data investigation rather than extra repetitive exercises.", "typesH": "Educational categories", "extra": {"h": "Howard Gardner's Theory of Multiple Intelligences", "html": "<p><b>Howard Gardner</b>, a psychologist at Harvard, proposed the theory of multiple intelligences in his 1983 book <i>Frames of Mind</i>. He argued that intelligence is not one general ability measured by a single IQ score. Instead, people have several relatively independent intelligences, and every learner has all of them in different strengths.</p><div class='scroll'><table class='mi'><thead><tr><th>Intelligence</th><th>Strength</th><th>Classroom example</th></tr></thead><tbody><tr><td>Linguistic</td><td>Words, reading, writing, storytelling</td><td>Debates, journals, word games</td></tr><tr><td>Logical-mathematical</td><td>Reasoning, patterns, numbers</td><td>Puzzles, experiments, analyzing data</td></tr><tr><td>Spatial</td><td>Thinking in pictures, maps, and images</td><td>Diagrams, mind maps, models</td></tr><tr><td>Bodily-kinesthetic</td><td>Using the body and hands skillfully</td><td>Role-play, building, movement</td></tr><tr><td>Musical</td><td>Rhythm, pitch, melody</td><td>Songs and chants to remember content</td></tr><tr><td>Interpersonal</td><td>Understanding and working with others</td><td>Group work, peer teaching, discussion</td></tr><tr><td>Intrapersonal</td><td>Understanding one's own feelings and goals</td><td>Reflection journals, goal setting, independent work</td></tr><tr><td>Naturalist</td><td>Recognizing and classifying living things and nature</td><td>Nature walks, sorting, field observation</td></tr></tbody></table></div><p style='margin-top:10px'>Gardner added the <b>naturalist</b> intelligence in 1999. He also considered <b>existential</b> intelligence (thinking about big questions of life and existence) but did not fully add it to the list.</p><p style='margin-top:10px'><b>Using the theory in class:</b></p><ul><li>Offer different ways into a lesson, such as words, visuals, movement, music, and group talk.</li><li>Let learners show what they learned in different ways, such as a song, a model, a report, or a presentation.</li><li>Use a learner's strong intelligences to support weaker areas.</li><li>Use it to notice talents beyond academics, which supports fair identification of gifted learners.</li><li>Do not use it to label or box learners into one intelligence.</li></ul>"}}};
+var CARDS=[["phi", "Physical impairment", "May affect mobility, posture, coordination, or motor performance."], ["phi", "Health impairment", "May affect energy, stamina, alertness, attendance, or the need for ongoing health management."], ["phi", "Cerebral palsy", "Affects movement, posture, muscle tone, and coordination."], ["phi", "Spina bifida", "A congenital condition involving the development of the spinal column; effects vary."], ["phi", "Muscular dystrophy", "A group of genetic conditions associated with muscle weakness."], ["phi", "Health conditions that need school planning", "Epilepsy, asthma, diabetes, congenital heart conditions, and other chronic illnesses."], ["phi", "Individualized health plan", "A documented plan for a learner's health needs and emergencies; teachers follow it and do not change medical care."], ["phi", "Alternative response methods", "Oral answers, typing, pointing, or accessible digital submissions."], ["phi", "Ask before assisting", "Respect the learner's autonomy and preferred way of receiving support."], ["smd", "Severe and multiple disabilities", "Combinations of significant disabilities affecting communication, intellectual/adaptive functioning, mobility, sensory access, self-care, health, or participation."], ["smd", "Deafblindness", "Combined hearing and visual impairment, with varied communication and mobility needs."], ["smd", "AAC", "Augmentative and alternative communication, such as eye gaze, communication boards, tactile symbols, or speech-generating devices."], ["smd", "Task analysis", "Breaking a routine into its specific steps so each step can be taught."], ["smd", "Prompting and fading", "Give the help a learner needs, then reduce it gradually as independence grows."], ["smd", "Generalization", "Using a skill across different people and settings, not only where it was first learned."], ["smd", "Adapted positioning", "Seating and support that let a learner take part comfortably and safely; planned with OT/PT."], ["smd", "Choice-making", "A functional skill: choosing between options, for example by eye gaze or pointing to objects."], ["gt", "Gifted and talented learners", "Show, or can show, advanced ability in one or more domains compared with peers of similar age, experience, or environment."], ["gt", "Twice-exceptionality (2e)", "Giftedness alongside a disability, such as autism, ADHD, or a Specific Learning Disorder."], ["gt", "Curriculum compacting", "Skipping content a learner has already mastered to make time for enrichment."], ["gt", "Enrichment", "Adding depth through research, creative production, real-world problems, and interdisciplinary projects."], ["gt", "Acceleration", "Moving faster through content or grades; considered only with comprehensive assessment and readiness."], ["gt", "Howard Gardner", "Psychologist who proposed the theory of multiple intelligences in Frames of Mind (1983)."], ["gt", "Linguistic intelligence", "Strength with words, reading, writing, and storytelling."], ["gt", "Logical-mathematical intelligence", "Strength with reasoning, patterns, and numbers."], ["gt", "Spatial intelligence", "Strength in thinking with pictures, maps, and images."], ["gt", "Bodily-kinesthetic intelligence", "Strength in using the body and hands skillfully."], ["gt", "Musical intelligence", "Strength with rhythm, pitch, and melody."], ["gt", "Interpersonal intelligence", "Strength in understanding and working with other people."], ["gt", "Intrapersonal intelligence", "Strength in understanding one's own feelings, motives, and goals."], ["gt", "Naturalist intelligence", "Strength in recognizing and classifying living things and features of nature; added in 1999."]];
+var MATCH={"phi": [["Cerebral palsy", "Movement, posture, muscle tone, coordination"], ["Spina bifida", "Development of the spinal column"], ["Muscular dystrophy", "Genetic conditions with muscle weakness"], ["Health impairment", "Energy, stamina, alertness, attendance"], ["Speech-to-text", "Assistive technology for limited hand use"]], "smd": [["Deafblindness", "Combined hearing and visual impairment"], ["Task analysis", "Listing the steps of a routine"], ["Prompting and fading", "Help that is reduced as skills grow"], ["AAC", "Communication boards and speech devices"], ["Generalization", "Using a skill across people and settings"]], "gt": [["Interpersonal", "Understanding and working with others"], ["Intrapersonal", "Understanding one's own feelings and goals"], ["Naturalist", "Classifying living things and nature"], ["Spatial", "Thinking in pictures and maps"], ["Bodily-kinesthetic", "Skillful use of the body and hands"], ["Curriculum compacting", "Skipping mastered content for enrichment"]]};
+var IDS=[["phi", "A condition that affects movement, posture, muscle tone, and coordination.", ["cerebral palsy", "cp"], "Cerebral palsy"], ["phi", "A congenital condition involving the development of the spinal column.", ["spina bifida"], "Spina bifida"], ["phi", "A group of genetic conditions associated with muscle weakness.", ["muscular dystrophy", "md"], "Muscular dystrophy"], ["phi", "The type of impairment that mainly affects energy, stamina, alertness, or attendance.", ["health impairment", "health", "health impairments"], "Health impairment"], ["phi", "Assistive technology that turns a learner's spoken words into written text.", ["speech-to-text", "speech to text", "dictation", "voice typing"], "Speech-to-text"], ["smd", "Combined hearing and visual impairment.", ["deafblindness", "deaf-blindness", "deafblind", "deaf blindness"], "Deafblindness"], ["smd", "The abbreviation for augmentative and alternative communication.", ["aac"], "AAC"], ["smd", "Breaking a routine into its specific steps so each step can be taught.", ["task analysis"], "Task analysis"], ["smd", "Giving help, then gradually reducing it as the learner becomes independent (three words).", ["prompting and fading", "prompt and fade", "prompting fading"], "Prompting and fading"], ["gt", "Giftedness that occurs together with a disability (give the term or its abbreviation).", ["twice-exceptionality", "twice exceptionality", "2e", "twice exceptional", "twice-exceptional"], "Twice-exceptionality (2e)"], ["gt", "Skipping content a learner has already mastered to make time for enrichment.", ["curriculum compacting", "compacting"], "Curriculum compacting"], ["gt", "The psychologist who proposed the theory of multiple intelligences.", ["howard gardner", "gardner"], "Howard Gardner"], ["gt", "The intelligence of a learner who classifies plants, animals, and rocks with ease.", ["naturalist", "naturalistic", "naturalist intelligence"], "Naturalist"], ["gt", "The intelligence of a learner who understands their own feelings and sets personal goals.", ["intrapersonal", "intrapersonal intelligence", "intra-personal"], "Intrapersonal"], ["gt", "The intelligence of a learner who learns best through rhythm, songs, and melody.", ["musical", "musical intelligence", "musical-rhythmic", "musical rhythmic"], "Musical"], ["gt", "The intelligence of a learner who thinks in pictures and is skilled with maps and diagrams.", ["spatial", "visual-spatial", "visual spatial", "spatial intelligence"], "Spatial"]];
+var TEST=[{"k": "phi", "q": "A learner's condition affects movement, posture, muscle tone, and coordination. Which condition fits this description?", "o": ["Cerebral palsy", "Spina bifida", "Muscular dystrophy", "Epilepsy"], "e": "Cerebral palsy affects movement, posture, muscle tone, and coordination."}, {"k": "phi", "q": "Epilepsy, asthma, diabetes, and congenital heart conditions are examples of:", "o": ["health conditions that need school planning", "orthopedic conditions that limit their mobility", "learning disabilities affecting academics", "sensory impairments affecting access"], "e": "These are health conditions that may need planning, such as health plans and access to medication."}, {"k": "phi", "sc": "Kim uses a walker and moves slowly between classrooms, so she is often late.", "q": "Which support fits best?", "o": ["Extra transition time along an accessible route", "A permanent seat in one room for every single subject", "A late mark that pushes her to walk faster", "A classmate who carries her to each classroom"], "e": "Flexible timing and accessible routes support access without singling her out."}, {"k": "phi", "q": "Which support is a modification rather than an accommodation?", "o": ["Assessing fewer and simpler competencies", "Allowing oral answers on the same test", "Giving extra time to finish the same work", "Letting the learner type instead of write"], "e": "A modification changes what the learner is expected to learn; the others change only how."}, {"k": "phi", "sc": "Dan returns to class after a three-week hospital stay.", "q": "What should the teacher provide?", "o": ["Catch-up materials and flexible participation", "All missed tests in one sitting on his first day", "Zeros for missed work to keep grading fair", "A transfer to homebound teaching for the year"], "e": "Catch-up materials and flexible participation support learners after health-related absences."}, {"k": "phi", "sc": "A learner with a heart condition wants to join a relay game in physical education.", "q": "What should the teacher do?", "o": ["Adapt the activity so he can join safely", "Let him join the relay with no changes at all", "Excuse him from all physical education", "Let him watch and keep score each time"], "e": "Adapted physical education enables safe, meaningful participation."}, {"k": "phi", "q": "What is the teacher's role when a learner's medication schedule seems inconvenient?", "o": ["Follow the documented plan and coordinate", "Change the schedule to fit class activities", "Ask the learner to skip a dose until lunch", "Decide the timing with the class adviser"], "e": "Teachers follow health protocols and documented plans; they do not change medical care."}, {"k": "phi", "q": "Which statement about physical and health impairments is accurate?", "o": ["They do not by themselves imply intellectual disability.", "They always require placement in a special school.", "They are diagnosed by teachers through classroom observation.", "They mainly affect reading and writing skills."], "e": "A physical or health condition does not by itself imply an intellectual disability."}, {"k": "smd", "q": "Which statement about learners with severe and multiple disabilities is accurate?", "o": ["Limited speech does not mean limited understanding.", "They cannot learn academic skills of any kind.", "Their needs are exactly the same as all other learners'.", "They should be taught only in separate rooms."], "e": "Limited speech or movement does not establish a lack of understanding, preferences, or potential."}, {"k": "smd", "q": "Deafblindness refers to:", "o": ["combined hearing and visual impairment", "hearing loss with typical vision", "visual loss with typical hearing", "a motor condition affecting the use of the hands"], "e": "Deafblindness is combined hearing and visual impairment with varied communication and mobility needs."}, {"k": "smd", "sc": "Rey uses objects to communicate. At art time, the teacher wants him to choose a material.", "q": "Which approach fits?", "o": ["Offer two real materials for him to touch and pick", "Choose the material for him, since he cannot use speech", "Show a long written list of the materials", "Ask him to say the name of the material"], "e": "Choice-making with objects is a functional communication skill matched to his profile."}, {"k": "smd", "q": "Task analysis means:", "o": ["breaking a routine into its specific steps", "testing a learner's IQ before teaching any skill", "assigning tasks to the learner's aide", "grading tasks by how long they took"], "e": "Task analysis identifies the specific steps needed to complete a task."}, {"k": "smd", "sc": "A teacher helps Lia brush her teeth hand-over-hand. After a week, the teacher only points to each step.", "q": "Which strategy is shown?", "o": ["Prompting and fading", "Curriculum compacting", "Errorless grading", "Peer tutoring"], "e": "Help is given, then reduced as independence increases."}, {"k": "smd", "q": "How should AAC be chosen for a learner?", "o": ["Based on the learner's own communication profile", "Based on which device the class or school already owns", "Based on what most classmates find easy", "Based on the device that costs the least"], "e": "AAC is selected for the learner's sensory, motor, language, and communication profile."}, {"k": "smd", "sc": "A learner needs adapted seating to sit safely during lessons.", "q": "Whom should the teacher coordinate with?", "o": ["A physical or occupational therapist", "The school librarian and the school registrar", "The class president and officers", "The canteen staff and the guard"], "e": "Positioning is planned with physical or occupational therapists."}, {"k": "smd", "q": "Which goal set fits individualized planning best?", "o": ["Communication, choice-making, and self-care goals", "Only the same grade-level tests as all classmates", "Only sitting quietly during every lesson", "Only copying notes from the board on time"], "e": "Goals cover meaningful participation, communication, independence, and the learner's priorities."}, {"k": "gt", "sc": "Ken reads two grade levels ahead but has ADHD and often loses assignments.", "q": "What should the teacher do?", "o": ["Give ADHD supports and keep his enrichment", "Remove him from enrichment until he is organized", "Ignore his ADHD since he is clearly gifted", "Treat only his ADHD and skip his strengths"], "e": "Twice-exceptional learners need disability accommodations while their strengths are nurtured."}, {"k": "gt", "sc": "A pretest shows that Mia has mastered most of the fractions unit.", "q": "Which strategy fits?", "o": ["Compact the unit and add enrichment", "Repeat the unit with harder worksheets", "Have her wait quietly while others work", "Move her up a grade level right away"], "e": "Curriculum compacting frees time for enrichment instead of repeated practice."}, {"k": "gt", "q": "When should acceleration be considered?", "o": ["With comprehensive assessment and readiness", "After one high score on any single classroom test", "Whenever a parent asks for a higher grade", "Only when a learner is bored in class"], "e": "Acceleration is considered when supported by comprehensive assessment and learner readiness."}, {"k": "gt", "sc": "Paolo enjoys group projects, settles conflicts among classmates, and is good at reading others' moods.", "q": "Which intelligence is strongest?", "o": ["Interpersonal", "Intrapersonal", "Linguistic", "Naturalist"], "e": "Interpersonal intelligence is the ability to understand and work well with others."}, {"k": "gt", "sc": "Lea remembers science facts best when she turns them into songs and rhythms.", "q": "Which intelligence does she show?", "o": ["Musical", "Linguistic", "Spatial", "Logical-mathematical"], "e": "Musical intelligence involves rhythm, pitch, and melody."}, {"k": "gt", "sc": "Josh thinks in pictures, sketches maps of stories, and understands diagrams quickly.", "q": "Which intelligence fits best?", "o": ["Spatial", "Bodily-kinesthetic", "Naturalist", "Intrapersonal"], "e": "Spatial intelligence involves thinking in pictures, maps, and images."}, {"k": "gt", "q": "What is the main idea of Gardner's theory of multiple intelligences?", "o": ["Intelligence takes several different forms.", "Intelligence is one ability shown by IQ tests.", "Intelligence is fixed at birth and never changes.", "Intelligence matters only in math and language."], "e": "Gardner proposed several relatively independent intelligences instead of one general ability."}, {"k": "gt", "q": "Which activity best taps naturalist intelligence?", "o": ["Sorting leaves collected on a nature walk", "Writing a poem about a favorite season", "Building a bridge model from popsicle sticks", "Composing a song about the water cycle"], "e": "Naturalist intelligence involves recognizing and classifying living things and nature."}, {"k": "gt", "q": "Which use of multiple intelligences in class is best?", "o": ["Offer varied ways to learn and show learning", "Label each learner by one fixed intelligence", "Group learners only by their top intelligence", "Teach each intelligence in a separate subject"], "e": "The theory supports varied entry points and ways to show learning, not labeling."}, {"k": "gt", "q": "Which identification practice is fairest for gifted learners from diverse backgrounds?", "o": ["Multiple measures that consider language and culture", "One English IQ test with one cutoff score for everyone", "Teacher nomination of the best-behaved learners", "Parent requests as the only basis for testing"], "e": "Identification should consider cultural and linguistic context and equitable access."}];
+
+/* ===================== SHELL ===================== */
+var MODES=[["notes","Notes"],["cards","Cards"],["match","Match"],["id","Identify"],["test","Test"]];
+var mode=store.get("rv3-mode")||"notes",topic=store.get("rv3-topic")||"all";
+var modesEl=document.getElementById("modes"),filtersEl=document.getElementById("filters");
+MODES.forEach(function(m){var b=document.createElement("button");b.type="button";b.setAttribute("role","tab");b.textContent=m[1];b.dataset.m=m[0];b.onclick=function(){setMode(m[0])};modesEl.appendChild(b);});
+[["all","All topics"],["phi","Physical & health"],["smd","Severe & multiple"],["gt","Gifted & talented"]].forEach(function(f){var b=document.createElement("button");b.type="button";b.className="fbtn";b.style.cssText=cv(f[0]);b.textContent=f[1];b.dataset.t=f[0];b.onclick=function(){topic=f[0];store.set("rv3-topic",topic);renderAll();};filtersEl.appendChild(b);});
+function setMode(m){mode=m;store.set("rv3-mode",m);
+  modesEl.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.m===m?"true":"false")});
+  document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("on",v.id==="v-"+m)});}
+function inTopic(k){return topic==="all"||topic===k;}
+function topics(){return topic==="all"?["phi","smd","gt"]:[topic];}
+function renderAll(){filtersEl.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.t===topic?"true":"false")});
+  renderNotes();renderCards();renderMatch();renderId();renderTest();setMode(mode);}
+
+/* ===================== NOTES ===================== */
+var studied=store.get("rv3-studied")||{};
+function renderNotes(){var v=document.getElementById("v-notes");
+  var html='<div class="vh"><h2 id="t-notes">Study notes</h2><p>Read one topic at a time. Open each heading, then tick the box when you are done.</p></div>';
+  topics().forEach(function(k){var n=NOTES[k];
+    html+='<article class="card topic" style="'+cv(k)+'"><span class="pill">'+n.dsm+'</span><h3>'+TF[k]+'</h3><p>'+n.def+'</p><p class="key"><b>Remember:</b> '+n.key+'</p>'+
+     '<div><details><summary>'+(n.typesH||'Types and classifications')+'</summary><div class="db">'+n.types+'</div></details>'+
+     '<details><summary>Causes and associated factors</summary><div class="db">'+n.causes+'</div></details>'+
+     '<details><summary>Characteristics</summary><div class="db"><ul>'+n.chars.map(function(c){return "<li>"+c+"</li>"}).join("")+'</ul></div></details>'+
+     '<details><summary>Classroom interventions</summary><div class="db"><ol>'+n.iv.map(function(c){return "<li>"+c+"</li>"}).join("")+'</ol><p class="key" style="margin-top:10px"><b>Classroom example:</b> '+n.ex+'</p></div></details>'+(n.extra?'<details open><summary>'+n.extra.h+'</summary><div class="db">'+n.extra.html+'</div></details>':'')+'</div>'+
+     '<label class="checkbox" for="st-'+k+'"><input type="checkbox" id="st-'+k+'"'+(studied[k]?" checked":"")+'> I have studied this topic</label></article>';});
+  html+='<p class="muted" style="font-size:.9rem">Teachers do not diagnose. The DSM-5 provides diagnostic criteria; classroom supports come from individual assessment and collaboration.</p>';
+  v.innerHTML=html;
+  topics().forEach(function(k){document.getElementById("st-"+k).onchange=function(){studied[k]=this.checked;store.set("rv3-studied",studied);};});}
+
+/* ===================== FLASHCARDS ===================== */
+var known=store.get("rv3-known")||{},deck=[],ci=0,onlyNew=false;
+function cardId(c){return c[0]+"|"+c[1];}
+function renderCards(){var v=document.getElementById("v-cards");
+  deck=CARDS.filter(function(c){return inTopic(c[0])&&(!onlyNew||!known[cardId(c)])});ci=0;
+  var tot=CARDS.filter(function(c){return inTopic(c[0])}).length,kn=CARDS.filter(function(c){return inTopic(c[0])&&known[cardId(c)]}).length;
+  v.innerHTML='<div class="vh"><h2>Flashcards</h2><p>Tap the card to flip it. Mark each one so you know what to review again.</p></div>'+
+   '<div class="counts"><span><b>'+kn+'</b> of '+tot+' known</span><span id="cpos"></span></div><div class="prog"><i style="width:'+(tot?kn/tot*100:0)+'%"></i></div>'+
+   '<div id="cardbox"></div>'+
+   '<div class="row"><button class="btn ghost" type="button" id="cPrev">← Previous</button><button class="btn ghost" type="button" id="cAgain">Review again</button><button class="btn" type="button" id="cGot">I know this</button><button class="btn ghost" type="button" id="cNext">Next →</button></div>'+
+   '<div class="row"><label class="checkbox" for="onlyNew"><input type="checkbox" id="onlyNew"'+(onlyNew?" checked":"")+'> Show only cards I don\'t know yet</label><button class="btn ghost" type="button" id="cShuf">Shuffle</button><button class="btn ghost" type="button" id="cReset">Reset progress</button></div>';
+  document.getElementById("cPrev").onclick=function(){if(ci>0){ci--;drawCard();}};
+  document.getElementById("cNext").onclick=function(){if(ci<deck.length-1){ci++;drawCard();}};
+  document.getElementById("cGot").onclick=function(){mark(true)};document.getElementById("cAgain").onclick=function(){mark(false)};
+  document.getElementById("onlyNew").onchange=function(){onlyNew=this.checked;renderCards();};
+  document.getElementById("cShuf").onclick=function(){deck=shuffle(deck);ci=0;drawCard();};
+  document.getElementById("cReset").onclick=function(){CARDS.forEach(function(c){if(inTopic(c[0]))delete known[cardId(c)]});store.set("rv3-known",known);renderCards();};
+  drawCard();}
+function drawCard(){var box=document.getElementById("cardbox");if(!box)return;
+  if(!deck.length){box.innerHTML='<div class="card"><p><b>All cards in this topic are marked as known.</b> Untick “Show only cards I don\'t know yet” to review them all.</p></div>';document.getElementById("cpos").textContent="";return;}
+  var c=deck[ci];
+  box.innerHTML='<button class="flip" type="button" id="flip" style="'+cv(c[0])+'" aria-label="Flashcard. Tap to flip."><div class="in"><div class="face front"><span class="pill">'+TN[c[0]]+'</span><div class="term">'+esc(c[1])+'</div><div class="hint">Tap to see the meaning</div></div><div class="face back"><div class="def">'+esc(c[2])+'</div><div class="hint">'+(known[cardId(c)]?"Marked as known":"Tap to flip back")+'</div></div></div></button>';
+  document.getElementById("flip").onclick=function(){this.classList.toggle("turned")};
+  document.getElementById("cpos").textContent="Card "+(ci+1)+" of "+deck.length;}
+function mark(k){if(!deck.length)return;var c=deck[ci];if(k)known[cardId(c)]=true;else delete known[cardId(c)];store.set("rv3-known",known);
+  var keep=ci;var wasOnly=onlyNew;renderCards();if(!wasOnly)ci=Math.min(keep+1,deck.length-1);else ci=Math.min(keep,deck.length-1);if(ci<0)ci=0;drawCard();}
+
+/* ===================== MATCH ===================== */
+var mSet,mSel=null,mDone=0,mMiss=0;
+function renderMatch(){var v=document.getElementById("v-match");
+  var pairs=[];topics().forEach(function(k){MATCH[k].forEach(function(p){pairs.push([k,p[0],p[1]])})});
+  if(topic==="all")pairs=shuffle(pairs).slice(0,6);
+  mSet=pairs;mSel=null;mDone=0;mMiss=0;
+  v.innerHTML='<div class="vh"><h2>Match-up</h2><p>Tap a term, then tap its meaning.'+(topic==="all"?" Each round mixes six pairs from all three topics.":"")+'</p></div>'+
+   '<div class="card"><div class="mgrid"><div class="mcol" id="mt"></div><div class="mcol" id="md"></div></div><p id="mmsg" class="muted" aria-live="polite"></p><div class="row"><button class="btn" type="button" id="mNew">New round</button></div></div>';
+  var mt=document.getElementById("mt"),md=document.getElementById("md");
+  shuffle(pairs.map(function(p,i){return i})).forEach(function(i){var b=document.createElement("button");b.type="button";b.className="tile term";b.textContent=pairs[i][1];b.dataset.i=i;b.onclick=function(){selTerm(b)};mt.appendChild(b);});
+  shuffle(pairs.map(function(p,i){return i})).forEach(function(i){var b=document.createElement("button");b.type="button";b.className="tile";b.textContent=pairs[i][2];b.dataset.i=i;b.onclick=function(){selDef(b)};md.appendChild(b);});
+  document.getElementById("mNew").onclick=renderMatch;}
+function selTerm(b){if(b.classList.contains("ok"))return;document.querySelectorAll("#mt .tile").forEach(function(t){t.classList.remove("sel")});b.classList.add("sel");mSel=b;}
+function selDef(b){if(b.classList.contains("ok"))return;var msg=document.getElementById("mmsg");
+  if(!mSel){msg.textContent="Tap a term first.";return;}
+  if(mSel.dataset.i===b.dataset.i){mSel.classList.remove("sel");mSel.classList.add("ok");b.classList.add("ok");mSel.disabled=true;b.disabled=true;mSel=null;mDone++;
+    msg.textContent=mDone===mSet.length?"All matched with "+mMiss+" wrong tr"+(mMiss===1?"y":"ies")+". Tap New round to play again.":"Correct! "+(mSet.length-mDone)+" left.";}
+  else{mMiss++;b.classList.add("miss");setTimeout(function(){b.classList.remove("miss")},600);msg.textContent="Not a match. Try another meaning.";}}
+
+/* ===================== IDENTIFY ===================== */
+var idList=[],idI=0,idScore=0,idDone=false;
+function norm(s){return s.toLowerCase().replace(/[’'".,!?()]/g,"").replace(/[–—]/g,"-").replace(/\s+/g," ").trim();}
+function renderId(){var v=document.getElementById("v-id");
+  idList=shuffle(IDS.filter(function(x){return inTopic(x[0])}));idI=0;idScore=0;
+  v.innerHTML='<div class="vh"><h2>Identification</h2><p>Type the term that matches each description. Spelling counts, but small variations are accepted.</p></div><div id="idbox"></div>';
+  drawId();}
+function drawId(){var box=document.getElementById("idbox");
+  if(idI>=idList.length){box.innerHTML='<div class="card"><div class="big">'+idScore+' / '+idList.length+'</div><p>'+(idScore===idList.length?"Perfect! You know your terms.":"Review the cards you missed in Flashcards, then try again.")+'</p><div class="row"><button class="btn" type="button" id="idAgain">Try again</button></div></div>';document.getElementById("idAgain").onclick=renderId;return;}
+  var x=idList[idI];idDone=false;
+  box.innerHTML='<div class="card" style="'+cv(x[0])+'"><div class="row"><span class="pill">'+TN[x[0]]+'</span><span class="muted" style="font-size:.9rem">Item '+(idI+1)+' of '+idList.length+' · Score '+idScore+'</span></div>'+
+   '<p class="idq">'+esc(x[1])+'</p><form class="idin" id="idf"><label for="idans" class="muted" style="position:absolute;left:-9999px">Your answer</label><input id="idans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer"><button class="btn" type="submit" id="idCheck">Check</button></form>'+
+   '<div id="idfb" aria-live="polite"></div><div class="row"><button class="btn ghost" type="button" id="idShow">Show answer</button><button class="btn ghost" type="button" id="idNext" hidden>Next →</button></div></div>';
+  var inp=document.getElementById("idans");try{inp.focus({preventScroll:true})}catch(e){}
+  document.getElementById("idf").addEventListener("submit",function(e){e.preventDefault();if(idDone){next();return;}
+    var a=norm(inp.value);if(!a)return;var ok=x[2].some(function(t){return norm(t)===a});var fb=document.getElementById("idfb");
+    if(ok){idScore++;idDone=true;fb.innerHTML='<p class="fb good"><b>Correct!</b> '+esc(x[3])+'</p>';finish();}
+    else{fb.innerHTML='<p class="fb bad"><b>Not quite.</b> Check your spelling, try again, or tap Show answer.</p>';}});
+  document.getElementById("idShow").onclick=function(){if(idDone)return;idDone=true;document.getElementById("idfb").innerHTML='<p class="fb bad"><b>Answer:</b> '+esc(x[3])+'</p>';finish();};
+  function finish(){document.getElementById("idShow").hidden=true;var n=document.getElementById("idNext");n.hidden=false;n.onclick=next;inp.disabled=true;document.getElementById("idCheck").textContent="Next →";document.getElementById("idCheck").disabled=false;inp.disabled=true;}
+  function next(){idI++;drawId();}}
+
+/* ===================== PRACTICE TEST ===================== */
+var tList=[],tI=0,tRes=[],tFirst=true;
+function renderTest(){var v=document.getElementById("v-test");
+  var best=store.get("rv3-best")||{};var bk=topic;
+  v.innerHTML='<div class="vh"><h2>Practice test</h2><p>Multiple choice with classroom situations. Answer each item to see if you are right and why.'+(best[bk]!=null?" Your best score here: "+best[bk]+"%.":"")+'</p></div><div id="tbox"></div>';
+  tList=shuffle(TEST.filter(function(q){return inTopic(q.k)})).map(function(q){var o=q.o.map(function(t,i){return {t:t,c:i===0}});return {k:q.k,sc:q.sc,q:q.q,o:shuffle(o),e:q.e};});
+  tI=0;tRes=[];drawTest();}
+function drawTest(){var box=document.getElementById("tbox");
+  if(tI>=tList.length){var right=tRes.filter(Boolean).length,pct=Math.round(right/tList.length*100);
+    var best=store.get("rv3-best")||{};if(best[topic]==null||pct>best[topic]){best[topic]=pct;store.set("rv3-best",best);}
+    var by={};tList.forEach(function(q,i){by[q.k]=by[q.k]||[0,0];by[q.k][1]++;if(tRes[i])by[q.k][0]++;});
+    var weak=Object.keys(by).filter(function(k){return by[k][0]/by[k][1]<.8});
+    box.innerHTML='<div class="card"><div class="big">'+right+' / '+tList.length+'</div><p>'+pct+'% on first tries.</p><div class="bars">'+Object.keys(by).map(function(k){var p=Math.round(by[k][0]/by[k][1]*100);return '<div class="r" style="'+cv(k)+'"><span>'+TN[k]+'</span><span class="t"><i style="width:'+p+'%"></i></span><span class="v">'+by[k][0]+'/'+by[k][1]+'</span></div>'}).join("")+'</div>'+
+     '<p>'+(weak.length?"Review next: <b>"+weak.map(function(k){return TN[k]}).join(", ")+"</b>. Reread its notes and practice its flashcards.":"Great work across the board. Try the Identification drill to lock in the terms.")+'</p><div class="row"><button class="btn" type="button" id="tAgain">Retake test</button>'+(weak.length?'<button class="btn ghost" type="button" id="tWeak">Study '+TN[weak[0]]+' notes</button>':'')+'</div></div>';
+    document.getElementById("tAgain").onclick=renderTest;
+    if(weak.length)document.getElementById("tWeak").onclick=function(){topic=weak[0];store.set("rv3-topic",topic);mode="notes";renderAll();window.scrollTo({top:0,behavior:"smooth"});};
+    return;}
+  var q=tList[tI];tFirst=true;
+  box.innerHTML='<div class="prog" style="margin-bottom:12px"><i style="width:'+(tI/tList.length*100)+'%"></i></div>'+
+   '<div class="card" style="'+cv(q.k)+'"><div class="row"><span class="pill">'+TN[q.k]+(q.sc?" · Situational":"")+'</span><span class="muted" style="font-size:.9rem">Question '+(tI+1)+' of '+tList.length+'</span></div>'+
+   (q.sc?'<p class="scen">'+esc(q.sc)+'</p>':'')+'<p class="tq">'+esc(q.q)+'</p><div class="row" style="display:grid;gap:8px" id="topts"></div><div id="tfb" aria-live="polite"></div><div><button class="btn" type="button" id="tNext" hidden>'+(tI===tList.length-1?"See results":"Next →")+'</button></div></div>';
+  var opts=document.getElementById("topts");
+  q.o.forEach(function(o){var b=document.createElement("button");b.type="button";b.className="opt";b.textContent=o.t;
+    b.onclick=function(){if(tFirst){tRes[tI]=o.c;tFirst=false;}
+      if(o.c){b.classList.add("right");opts.querySelectorAll(".opt").forEach(function(x){x.disabled=true});document.getElementById("tfb").innerHTML='<p class="fb good"><b>Correct.</b> '+esc(q.e)+'</p>';document.getElementById("tNext").hidden=false;}
+      else{b.classList.add("wrong");b.disabled=true;document.getElementById("tfb").innerHTML='<p class="fb bad"><b>Not quite.</b> Try another answer.</p>';}};
+    opts.appendChild(b);});
+  document.getElementById("tNext").onclick=function(){tI++;drawTest();document.getElementById("v-test").scrollIntoView({behavior:"smooth",block:"start"});};}
+
+renderAll();
+})();
+</script>
+
+</body></html>
